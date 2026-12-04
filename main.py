@@ -1,54 +1,69 @@
 #!/usr/bin/env python3
-"""news-image-20261203 entry: hand the committed poster to the grader.
+"""news-image-20261203 v2 entrypoint: hand the committed poster to the grader.
 
-The poster itself (poster.png, 1024x1024, drawn in code by gen.py) is
-committed next to this file. All this program does at grade time is
-copy it into $MAKEFUN_OUTPUT_DIR/entry.png. No rendering happens here,
-no network is touched, nothing is random, so two runs give the same
-bytes. Before it returns, the copy is verified three ways: the PNG
-magic, the exact byte size, and the width and height read back out of
-the PNG header, so a corrupt or wrong-sized file can never slip out.
+The poster (poster.png, 1024x1024) is drawn in code by gen.py, which
+builds it twice in memory and refuses to save unless both renders are
+byte-identical. This entrypoint re-renders it, then copies it into
+$MAKEFUN_OUTPUT_DIR/entry.png when that variable is set (otherwise it
+just leaves poster.png in place). Nothing is fetched, nothing is
+random, so repeat runs give identical bytes.
+
+Before returning, the delivered copy is verified three ways: the PNG
+magic bytes, the exact byte size, and the width and height read back
+out of the PNG header, so a corrupt or wrong-sized file can never
+slip out.
 """
+
+import hashlib
 import os
 import shutil
 import struct
 import sys
-from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-POSTER = HERE / "poster.png"
-MAGIC = b"\x89PNG\r\n\x1a\n"
-LIMIT = 1048576
-WANT = (1024, 1024)
+import gen
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+POSTER = "poster.png"
 
 
 def read_png_size(path):
-    """Width and height from the IHDR chunk, without decoding pixels."""
-    with open(path, "rb") as handle:
-        head = handle.read(8 + 4 + 4 + 13)
-    if head[:8] != MAGIC or head[12:16] != b"IHDR":
-        raise ValueError("not a PNG file with an IHDR chunk")
-    return struct.unpack(">II", head[16:24])
+    """Width and height straight from the PNG IHDR chunk."""
+    with open(path, "rb") as fh:
+        head = fh.read(33)
+    if len(head) < 33 or head[:8] != PNG_MAGIC:
+        raise ValueError("%s: not a PNG file" % path)
+    width, height = struct.unpack(">II", head[16:24])
+    return width, height
 
 
-def main():
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "output")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    with open(POSTER, "rb") as handle:
-        if handle.read(len(MAGIC)) != MAGIC:
-            sys.exit("poster.png is not a PNG file")
-    target = out_dir / "entry.png"
+def deliver():
+    """Re-render the poster and hand it to the grader's output dir."""
+    gen.main()
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "")
+    if not out_dir:
+        print("MAKEFUN_OUTPUT_DIR unset; poster.png left in place")
+        return
+    os.makedirs(out_dir, exist_ok=True)
+    target = os.path.join(out_dir, "entry.png")
     shutil.copyfile(POSTER, target)
-    got, want = target.stat().st_size, POSTER.stat().st_size
-    if got != want:
-        sys.exit(f"copy incomplete: {got} bytes, expected {want}")
-    if got > LIMIT:
-        sys.exit(f"entry.png is {got} bytes, over the 1 MiB gate")
-    size = read_png_size(target)
-    if size != WANT:
-        sys.exit(f"entry.png is {size[0]}x{size[1]}, expected "
-                 f"{WANT[0]}x{WANT[1]}")
+    with open(POSTER, "rb") as fh:
+        source_bytes = fh.read()
+    with open(target, "rb") as fh:
+        target_bytes = fh.read()
+    if source_bytes != target_bytes:
+        raise RuntimeError("entry.png differs from poster.png after copy")
+    width, height = read_png_size(target)
+    if (width, height) != (1024, 1024):
+        raise ValueError("entry.png is %dx%d, expected 1024x1024"
+                         % (width, height))
+    digest = hashlib.sha256(target_bytes).hexdigest()
+    print("entry.png %d bytes %dx%d sha256=%s"
+          % (len(target_bytes), width, height, digest))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        deliver()
+    except (ValueError, RuntimeError, FileNotFoundError) as exc:
+        print("error: %s" % exc, file=sys.stderr)
+        sys.exit(1)

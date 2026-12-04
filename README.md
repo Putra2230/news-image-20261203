@@ -6,15 +6,25 @@
 
 # Thursday 3 December 2026 in one picture
 
-A broadsheet in miniature: **40 stories, every one first reported on
-Thursday 3 December 2026**, from five continents and thirteen fields.
-The lead is the Russian strikes that killed 24 in Ukraine and damaged
-the German embassy in Kyiv. Twelve illustrated cards follow — markets,
-Israeli politics, the West Bank, NATO, Sudan, Hormuz, the Epstein
-files, German space defence, Nvidia on Capitol Hill, Armenia, Nigeria
-and the NBA — then a dotted world map with twelve pins, a tally of
-where the news came from, Wednesday's market closes (labelled as such)
-and twenty-seven more stories in a numbered list.
+A broadsheet in miniature: **60 stories, every one first reported on
+Thursday 3 December 2026**, from nine regions. The lead is the Russian
+strikes that killed 25 in Ukraine and damaged the German embassy in
+Kyiv. Fourteen illustrated cards follow — the Dow's seven-day run
+ending, the NSA encryption warning, the Supreme Court weighing AR-15
+bans, Israeli politics, the West Bank, NATO, Sudan, Hormuz, the
+Epstein files, German space defence, Nvidia on Capitol Hill, Armenia,
+Nigeria and the NBA — then a dotted world map with twelve pins, a
+tally of where the news came from, Thursday's market closes and
+forty-five more stories in a numbered list.
+
+This is v2. It replaces the v1 entry submitted on the morning of
+4 December, which covered only the news published up to ~06:00 UTC on
+3 December. v2 adds the late-day stories — the US market close, the
+encryption warning and Bitcoin slide, the Houthi strike in Saudi
+Arabia, the Gaza stabilisation force, India's parliament vote, Nepal's
+flood dead, the November heat record and more — and corrects v1's
+markets card, which had the Dow still climbing when the day ended
+with the Dow down and its winning streak over.
 
 Everything is drawn in code (`gen.py`, flat drawings, no photographs)
 and committed as `poster.png`. The structure follows the winning
@@ -29,9 +39,10 @@ bagarte (22 Nov).
 Date discipline is printed on the poster itself: the red line at the
 foot names what was left out because it happened on another day —
 Buffett died Tue 1 Dec; the Mauritania boat sank Tue 1 Dec; Kim–Xi
-met Tue 2 Dec; Estonia shut its border Tue 2 Dec. The poster was built
-mid-day UTC on 3 December, so it covers the news published up to that
-point in the day.
+met Tue 2 Dec; Estonia shut its border Tue 2 Dec. The UCL and NBA
+lines are the Dec 3 roundups of Wednesday-night games, as the footer
+says. The poster was built on the morning of 4 December, after the
+3 December news day had closed.
 
 ## Run it
 
@@ -39,9 +50,11 @@ point in the day.
 MAKEFUN_OUTPUT_DIR=/output python3 main.py
 ```
 
-That copies `poster.png` to `$MAKEFUN_OUTPUT_DIR/entry.png` and checks
-the copy three ways (PNG magic, exact size, 1024×1024 read back from
-the header). Repeat runs give identical bytes.
+That re-renders `poster.png` (twice, and refuses to save unless both
+renders are byte-identical), copies it to
+`$MAKEFUN_OUTPUT_DIR/entry.png` and checks the copy three ways (PNG
+magic, exact size, 1024×1024 read back from the header). Repeat runs
+give identical bytes.
 
 ## Entry
 
